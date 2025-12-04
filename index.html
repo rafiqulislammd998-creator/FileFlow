@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FileFlow Pro - Secure Cloud Storage</title>
+    
+    <!-- Meta Tags -->
+    <meta name="description" content="Secure enterprise file storage with advanced sharing and collaboration features">
+    <meta name="keywords" content="cloud storage, file sharing, secure upload, document management">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="https://img.icons8.com/color/96/000000/folder-invoices.png">
+    
+    <!-- CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/notyf@3/notyf.min.css">
+    <link rel="stylesheet" href="styles.css">
+
+    <style>
+        /* Add basic styles here, full CSS in separate file */
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        .spinner {
+            width: 3rem;
+            height: 3rem;
+            border: 4px solid #e5e7eb;
+            border-top-color: #4361ee;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        #loadingOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay">
+        <div class="spinner"></div>
+        <h2 class="mt-6 text-xl font-semibold text-gray-700">Initializing FileFlow Pro...</h2>
+        <p class="mt-2 text-gray-500">Please wait</p>
+    </div>
+
+    <!-- Mobile Menu Button -->
+    <button id="mobileMenuBtn" class="hidden lg:hidden fixed top-4 left-4 z-50 p-2 bg-white rounded-lg shadow-lg">
+        <i class="fas fa-bars text-gray-700"></i>
+    </button>
+
+    <!-- Sidebar -->
+    <div id="sidebar" class="sidebar hidden">
+        <!-- Logo Section -->
+        <div class="sidebar-header">
+            <div class="logo">
+                <div class="logo-icon">
+                    <i class="fas fa-cloud"></i>
+                </div>
+                <h1 class="logo-text">FileFlow Pro</h1>
+            </div>
+            <p class="sidebar-subtitle">Enterprise Cloud Storage</p>
+        </div>
+
+        <!-- User Profile -->
+        <div class="user-profile">
+            <div class="user-avatar" id="userAvatar">
+                <i class="fas fa-user"></i>
+            </div>
+            <div class="user-info">
+                <h3 id="userName" class="user-name">Loading...</h3>
+                <p id="userEmail" class="user-email">user@example.com</p>
+            </div>
+            <div class="storage-info">
+                <div class="storage-header">
+                    <span class="storage-label">Storage</span>
+                    <span id="storagePercent" class="storage-percent">0%</span>
+                </div>
+                <div class="storage-bar">
+                    <div id="storageProgress" class="storage-progress"></div>
+                </div>
+                <p id="storageText" class="storage-text">0 MB of 10 GB used</p>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="sidebar-nav">
+            <ul class="nav-list">
+                <li><a href="#" class="nav-item active" data-view="dashboard"><i class="fas fa-home"></i> Dashboard</a></li>
+                <li><a href="#" class="nav-item" data-view="files"><i class="fas fa-folder"></i> All Files</a></li>
+                <li><a href="#" class="nav-item" data-view="recent"><i class="fas fa-history"></i> Recent</a></li>
+                <li><a href="#" class="nav-item" data-view="shared"><i class="fas fa-share-alt"></i> Shared Files</a></li>
+                <li><a href="#" class="nav-item" data-view="trash"><i class="fas fa-trash"></i> Trash</a></li>
+                <li class="nav-divider"></li>
+                <li><a href="#" class="nav-item" data-view="settings"><i class="fas fa-cog"></i> Settings</a></li>
+                <li><a href="#" class="nav-item text-red-500" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+            </ul>
+        </nav>
+
+        <!-- Upgrade Banner -->
+        <div class="upgrade-banner">
+            <h4>Upgrade to Pro</h4>
+            <p>Get 1TB storage and advanced features</p>
+            <button class="upgrade-btn">Upgrade Now</button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div id="mainContent" class="main-content">
+        <!-- Top Bar -->
+        <header class="top-bar hidden">
+            <div class="top-bar-content">
+                <!-- Search Bar -->
+                <div class="search-container">
+                    <i class="fas fa-search search-icon"></i>
+                    <input type="text" id="searchInput" class="search-input" 
+                           placeholder="Search files, folders, and collaborators...">
+                </div>
+                
+                <!-- Action Buttons -->
+                <div class="action-buttons">
+                    <button id="quickUploadBtn" class="upload-btn">
+                        <i class="fas fa-plus"></i> Upload
+                    </button>
+                    
+                    <!-- Notifications -->
+                    <div class="notification-btn-container">
+                        <button id="notificationsBtn" class="notification-btn">
+                            <i class="fas fa-bell"></i>
+                            <span id="notificationBadge" class="notification-badge hidden">3</span>
+                        </button>
+                    </div>
+                    
+                    <!-- Quick Actions -->
+                    <div class="quick-actions-container">
+                        <button id="quickActionsBtn" class="quick-actions-btn">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </button>
+                        <div id="quickActionsMenu" class="quick-actions-menu hidden">
+                            <a href="#" class="action-item"><i class="fas fa-folder-plus"></i> New Folder</a>
+                            <a href="#" class="action-item"><i class="fas fa-shield-alt"></i> Security Settings</a>
+                            <a href="#" class="action-item"><i class="fas fa-users"></i> Team Members</a>
+                            <hr class="action-divider">
+                            <a href="#" class="action-item text-red-500"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Views Container -->
+        <main class="main-container">
+            <!-- Authentication View -->
+            <div id="authView" class="view active">
+                <div class="auth-container">
+                    <div class="auth-card">
+                        <!-- Logo -->
+                        <div class="text-center mb-8">
+                            <div class="logo mx-auto mb-4">
+                                <div class="logo-icon">
+                                    <i class="fas fa-cloud"></i>
+                                </div>
+                            </div>
+                            <h2 class="text-3xl font-bold text-gray-900">FileFlow Pro</h2>
+                            <p class="mt-2 text-gray-600">Secure cloud storage for your files</p>
+                        </div>
+
+                        <!-- Auth Tabs -->
+                        <div class="auth-tabs">
+                            <button id="loginTab" class="auth-tab active">
+                                Sign In
+                            </button>
+                            <button id="signupTab" class="auth-tab">
+                                Sign Up
+                            </button>
+                        </div>
+
+                        <!-- Login Form -->
+                        <div id="loginForm" class="auth-form active">
+                            <h3 class="auth-form-title">Welcome Back</h3>
+                            
+                            <div id="loginError" class="auth-error hidden"></div>
+                            
+                            <!-- Email Input -->
+                            <div class="form-group">
+                                <label for="loginEmail" class="form-label">
+                                    Email Address
+                                </label>
+                                <input type="email" id="loginEmail" class="form-input" required
+                                    placeholder="you@example.com">
+                            </div>
+
+                            <!-- Password Input -->
+                            <div class="form-group">
+                                <label for="loginPassword" class="form-label">
+                                    Password
+                                </label>
+                                <input type="password" id="loginPassword" class="form-input" required
+                                    placeholder="••••••••">
+                            </div>
+
+                            <!-- Remember Me -->
+                            <div class="form-options">
+                                <div class="checkbox-group">
+                                    <input type="checkbox" id="rememberMe">
+                                    <label for="rememberMe" class="checkbox-label">
+                                        Remember me
+                                    </label>
+                                </div>
+                                <a href="#" class="forgot-password">
+                                    Forgot password?
+                                </a>
+                            </div>
+
+                            <!-- Sign In Button -->
+                            <button id="loginButton" class="auth-primary-btn">
+                                Sign In
+                            </button>
+
+                            <!-- Divider -->
+                            <div class="divider">
+                                <span>Or continue with</span>
+                            </div>
+
+                            <!-- Social Login -->
+                            <div class="social-login">
+                                <button id="googleLogin" class="social-btn google-btn">
+                                    <i class="fab fa-google"></i>
+                                    Continue with Google
+                                </button>
+                                
+                                <button id="githubLogin" class="social-btn github-btn">
+                                    <i class="fab fa-github"></i>
+                                    Continue with GitHub
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Signup Form -->
+                        <div id="signupForm" class="auth-form hidden">
+                            <h3 class="auth-form-title">Create Account</h3>
+                            
+                            <div id="signupError" class="auth-error hidden"></div>
+                            
+                            <!-- Name Input -->
+                            <div class="form-group">
+                                <label for="signupName" class="form-label">
+                                    Full Name
+                                </label>
+                                <input type="text" id="signupName" class="form-input" required
+                                    placeholder="John Doe">
+                            </div>
+
+                            <!-- Email Input -->
+                            <div class="form-group">
+                                <label for="signupEmail" class="form-label">
+                                    Email Address
+                                </label>
+                                <input type="email" id="signupEmail" class="form-input" required
+                                    placeholder="you@example.com">
+                            </div>
+
+                            <!-- Password Input -->
+                            <div class="form-group">
+                                <label for="signupPassword" class="form-label">
+                                    Password
+                                </label>
+                                <input type="password" id="signupPassword" class="form-input" required
+                                    placeholder="••••••••">
+                                <div id="passwordStrength" class="password-strength mt-2"></div>
+                            </div>
+
+                            <!-- Confirm Password -->
+                            <div class="form-group">
+                                <label for="confirmPassword" class="form-label">
+                                    Confirm Password
+                                </label>
+                                <input type="password" id="confirmPassword" class="form-input" required
+                                    placeholder="••••••••">
+                            </div>
+
+                            <!-- Terms Agreement -->
+                            <div class="form-group">
+                                <div class="checkbox-group">
+                                    <input type="checkbox" id="agreeTerms" required>
+                                    <label for="agreeTerms" class="checkbox-label">
+                                        I agree to the <a href="#" class="link">Terms of Service</a> and <a href="#" class="link">Privacy Policy</a>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Create Account Button -->
+                            <button id="signupButton" class="auth-primary-btn">
+                                Create Account
+                            </button>
+
+                            <!-- Already have account -->
+                            <p class="auth-switch">
+                                Already have an account? 
+                                <button id="switchToLogin" class="auth-switch-btn">
+                                    Sign in here
+                                </button>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard View -->
+            <div id="dashboardView" class="view hidden">
+                <!-- Welcome Banner -->
+                <div class="welcome-banner">
+                    <div class="banner-content">
+                        <div>
+                            <h1 id="greeting" class="greeting-text">Good morning!</h1>
+                            <p class="banner-subtext">You have <span id="fileCount">0</span> files stored securely</p>
+                        </div>
+                        <button id="uploadBannerBtn" class="banner-upload-btn">
+                            <i class="fas fa-cloud-upload-alt"></i> Upload Files
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Quick Stats -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-file"></i>
+                        </div>
+                        <div class="stat-info">
+                            <p class="stat-label">Total Files</p>
+                            <h3 id="totalFiles" class="stat-value">0</h3>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-share-alt"></i>
+                        </div>
+                        <div class="stat-info">
+                            <p class="stat-label">Shared Files</p>
+                            <h3 id="sharedFiles" class="stat-value">0</h3>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-download"></i>
+                        </div>
+                        <div class="stat-info">
+                            <p class="stat-label">Downloads</p>
+                            <h3 id="totalDownloads" class="stat-value">0</h3>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-user-friends"></i>
+                        </div>
+                        <div class="stat-info">
+                            <p class="stat-label">Collaborators</p>
+                            <h3 id="collaborators" class="stat-value">0</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="quick-actions-section">
+                    <h2 class="section-title">Quick Actions</h2>
+                    <div class="action-buttons-grid">
+                        <button class="action-btn" data-action="upload">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <span>Upload</span>
+                        </button>
+                        <button class="action-btn" data-action="share">
+                            <i class="fas fa-share-square"></i>
+                            <span>Share File</span>
+                        </button>
+                        <button class="action-btn" data-action="folder">
+                            <i class="fas fa-folder-plus"></i>
+                            <span>New Folder</span>
+                        </button>
+                        <button class="action-btn" data-action="scan">
+                            <i class="fas fa-shield-alt"></i>
+                            <span>Scan Files</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Recent Files -->
+                <div class="recent-files-section">
+                    <div class="section-header">
+                        <h2 class="section-title">Recent Files</h2>
+                        <a href="#" class="view-all-link">View All</a>
+                    </div>
+                    <div id="recentFilesContainer" class="recent-files-container">
+                        <div class="empty-state">
+                            <i class="fas fa-folder-open"></i>
+                            <p>No recent files</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Files View -->
+            <div id="filesView" class="view hidden">
+                <!-- Files Header -->
+                <div class="files-header">
+                    <div>
+                        <h2 class="files-title">All Files</h2>
+                        <p class="files-subtitle">Manage all your uploaded files</p>
+                    </div>
+                    <div class="files-actions">
+                        <select id="viewMode" class="view-select">
+                            <option value="grid">Grid View</option>
+                            <option value="list">List View</option>
+                        </select>
+                        <button id="createFolderBtn" class="secondary-btn">
+                            <i class="fas fa-folder-plus"></i> New Folder
+                        </button>
+                        <button id="bulkUploadBtn" class="primary-btn">
+                            <i class="fas fa-upload"></i> Upload
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bulk Actions Bar -->
+                <div id="bulkActionsBar" class="bulk-actions-bar hidden">
+                    <div class="bulk-actions-content">
+                        <div class="selected-info">
+                            <div class="selected-icon">
+                                <i class="fas fa-check"></i>
+                            </div>
+                            <div>
+                                <h3 class="selected-title"><span id="selectedCount">0</span> files selected</h3>
+                                <p class="selected-subtitle">Perform actions on selected files</p>
+                            </div>
+                        </div>
+                        <div class="bulk-action-buttons">
+                            <button onclick="downloadSelected()" class="bulk-action-btn">
+                                <i class="fas fa-download"></i> Download
+                            </button>
+                            <button onclick="shareSelected()" class="bulk-action-btn">
+                                <i class="fas fa-share-alt"></i> Share
+                            </button>
+                            <button onclick="deleteSelected()" class="bulk-action-btn delete">
+                                <i class="fas fa-trash"></i> Delete
+                            </button>
+                            <button onclick="clearSelection()" class="bulk-action-btn cancel">
+                                <i class="fas fa-times"></i> Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Files Grid -->
+                <div id="filesContainer" class="files-grid"></div>
+
+                <!-- Loading State -->
+                <div id="filesLoading" class="loading-state hidden">
+                    <div class="loading-spinner"></div>
+                    <p>Loading your files...</p>
+                </div>
+
+                <!-- Empty State -->
+                <div id="emptyFilesState" class="empty-state">
+                    <div class="empty-state-icon">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                    </div>
+                    <h3>No files yet</h3>
+                    <p>Upload your first file to get started. You can drag & drop files anywhere or click the upload button.</p>
+                    <button id="uploadEmptyBtn" class="primary-btn">
+                        <i class="fas fa-cloud-upload-alt"></i> Upload Your First File
+                    </button>
+                </div>
+            </div>
+
+            <!-- Upload Modal -->
+            <div id="uploadModal" class="modal-overlay hidden">
+                <div class="modal-container">
+                    <div class="modal-header">
+                        <h3 class="modal-title">Upload Files</h3>
+                        <button id="closeUploadModal" class="modal-close-btn">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <!-- Upload Area -->
+                        <div id="uploadDropzone" class="upload-dropzone">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <h4>Drop files here</h4>
+                            <p>or click to browse your computer</p>
+                            <input type="file" id="fileUploadInput" multiple class="hidden">
+                            <label for="fileUploadInput" class="upload-browse-btn">
+                                <i class="fas fa-folder-open"></i> Browse Files
+                            </label>
+                            <p class="upload-hint">Maximum file size: 100MB • Supported formats: All</p>
+                        </div>
+
+                        <!-- Upload Options -->
+                        <div class="upload-options">
+                            <h4 class="options-title">Upload Options</h4>
+                            <div class="options-grid">
+                                <label class="option-checkbox">
+                                    <input type="checkbox" id="compressImages">
+                                    <span>Compress images automatically</span>
+                                </label>
+                                <label class="option-checkbox">
+                                    <input type="checkbox" id="encryptFiles">
+                                    <span>Encrypt files during upload</span>
+                                </label>
+                                <label class="option-checkbox">
+                                    <input type="checkbox" id="virusScan" checked>
+                                    <span>Scan for viruses</span>
+                                </label>
+                                <label class="option-checkbox">
+                                    <input type="checkbox" id="backupEnabled" checked>
+                                    <span>Create backup copy</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Upload Progress -->
+                        <div id="uploadProgressSection" class="hidden">
+                            <h4 class="progress-title">Upload Progress</h4>
+                            <div id="uploadQueue" class="upload-queue"></div>
+                        </div>
+
+                        <!-- Modal Actions -->
+                        <div class="modal-actions">
+                            <button id="cancelUpload" class="secondary-btn">Cancel</button>
+                            <button id="startUploadBtn" class="primary-btn">
+                                <i class="fas fa-upload"></i> Start Upload
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer hidden">
+            <div class="footer-content">
+                <div class="footer-brand">
+                    <div class="footer-logo">
+                        <div class="logo-icon-small">
+                            <i class="fas fa-cloud"></i>
+                        </div>
+                        <span class="footer-logo-text">FileFlow Pro</span>
+                    </div>
+                    <p class="footer-copyright">© 2024 FileFlow Pro. All rights reserved.</p>
+                </div>
+                <div class="footer-links">
+                    <a href="#" class="footer-link">Privacy Policy</a>
+                    <a href="#" class="footer-link">Terms of Service</a>
+                    <a href="#" class="footer-link">Support</a>
+                    <a href="#" class="footer-link">API Documentation</a>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/notyf@3/notyf.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
